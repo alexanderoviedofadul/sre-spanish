@@ -1,7 +1,35 @@
 // SmythOS SRE Enhanced - Documentación Interactiva
 // JavaScript para funcionalidad completa
 
-const API_BASE = 'https://sre-api.alexanderoviedofadul.dev';
+const API_BASE = window.location.origin;
+
+// 2026-12-22: la API exige la cabecera X-API-Key en toda petición que no sea GET. La clave se escribe en la
+// cabecera de la página y se guarda solo en esta pestaña (sessionStorage); nunca va en el código.
+const CLAVE_SESION = 'sre-api-clave';
+const fetchOriginal = window.fetch.bind(window);
+window.fetch = (url, opciones = {}) => {
+    const clave = sessionStorage.getItem(CLAVE_SESION);
+    if (clave && String(url).startsWith(API_BASE + '/api/')) {
+        const cabeceras = new Headers(opciones.headers || {});
+        cabeceras.set('X-API-Key', clave);
+        opciones = { ...opciones, headers: cabeceras };
+    }
+    return fetchOriginal(url, opciones);
+};
+function guardarClave(evento) {
+    evento.preventDefault();
+    const campo = document.getElementById('claveApi');
+    const valor = campo.value.trim();
+    if (valor) sessionStorage.setItem(CLAVE_SESION, valor); else sessionStorage.removeItem(CLAVE_SESION);
+    campo.value = '';
+    pintarEstadoClave();
+    showNotification(valor ? '🔑 Clave guardada en esta pestaña' : 'Clave borrada', 'success');
+}
+function pintarEstadoClave() {
+    const etiqueta = document.getElementById('estadoClave');
+    if (etiqueta) etiqueta.textContent = sessionStorage.getItem(CLAVE_SESION) ? 'Clave: guardada' : 'Clave: sin guardar';
+}
+document.addEventListener('DOMContentLoaded', pintarEstadoClave);
 
 // Estado global de la aplicación
 let appState = {

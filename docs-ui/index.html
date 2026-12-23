@@ -121,6 +121,12 @@
                         <div class="status-dot online" id="apiStatus"></div>
                         <span class="text-sm" id="apiStatusText">Verificando...</span>
                     </div>
+                    <form class="flex items-center space-x-2" onsubmit="guardarClave(event)" aria-label="Clave de acceso a la API">
+                        <label for="claveApi" class="text-sm" id="estadoClave">Clave: sin guardar</label>
+                        <input type="password" id="claveApi" autocomplete="off" placeholder="X-API-Key"
+                               class="text-gray-900 text-sm px-2 py-1 rounded w-36">
+                        <button type="submit" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-3 py-1 rounded-lg text-sm">Guardar</button>
+                    </form>
                     <a href="https://github.com/bladealex9848/sre-spanish" target="_blank" 
                        class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
                         <i class="fab fa-github mr-2"></i>GitHub

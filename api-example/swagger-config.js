@@ -40,6 +40,7 @@ Una plataforma completa de IA agéntica con 37 asistentes especializados, múlti
 ## 🛡️ Seguridad
 
 - HTTPS habilitado
+- **Clave de acceso**: toda petición que no sea GET exige la cabecera **X-API-Key** (las consultas GET son públicas)
 - CORS configurado
 - Rate limiting: 100 requests/15 minutos
 - Headers de seguridad implementados
@@ -96,7 +97,16 @@ Una plataforma completa de IA agéntica con 37 asistentes especializados, múlti
                 description: 'Agentes personalizados de IA'
             }
         ],
+        security: [{ ApiKeyAuth: [] }],
         components: {
+            securitySchemes: {
+                ApiKeyAuth: {
+                    type: 'apiKey',
+                    in: 'header',
+                    name: 'X-API-Key',
+                    description: 'Obligatoria en toda petición que no sea GET (desde el 22-dic-2026).'
+                }
+            },
             schemas: {
                 ApiResponse: {
                     type: 'object',

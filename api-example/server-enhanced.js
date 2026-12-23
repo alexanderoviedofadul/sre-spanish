@@ -48,6 +48,7 @@ const upload = multer({
 // Middleware de seguridad
 app.set('trust proxy', 1); // Confiar en el primer proxy (Caddy)
 app.use(helmet({
+    hsts: false, // 2026-12-22: la pone Caddy; con las dos salían dos cabeceras Strict-Transport-Security
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
@@ -72,6 +73,29 @@ const limiter = rateLimit({
     }
 });
 app.use('/api/', limiter);
+
+// 2026-12-22: clave de acceso. Consultar asistentes, buscar u OCR gasta cuentas de pago (Ollama Cloud, Mistral…):
+// toda petición a /api/ que no sea de lectura exige la cabecera X-API-Key (o Authorization: Bearer). Sin
+// SRE_API_KEY configurada se rechaza todo (cerrado por defecto). Las consultas GET solo leen datos en memoria.
+const crypto = require('crypto');
+const SRE_API_KEY = process.env.SRE_API_KEY || '';
+function claveValida(dada) {
+    if (!SRE_API_KEY || !dada) return false;
+    const a = crypto.createHash('sha256').update(String(dada)).digest();
+    const b = crypto.createHash('sha256').update(SRE_API_KEY).digest();
+    return crypto.timingSafeEqual(a, b);
+}
+app.use('/api/', (req, res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const auth = req.get('authorization') || '';
+    const dada = req.get('x-api-key') || (auth.startsWith('Bearer ') ? auth.slice(7) : '');
+    if (claveValida(dada)) return next();
+    return res.status(401).json({
+        exito: false,
+        error: 'Clave de acceso requerida',
+        mensaje: 'Envía la cabecera X-API-Key con una clave válida.'
+    });
+});
 
 // Base de datos en memoria (usar PostgreSQL en producción)
 const agentes = new Map();
@@ -960,7 +984,8 @@ if (agentes.size === 0) {
 }
 
 // Iniciar servidor
-app.listen(PORT, () => {
+// 2026-12-22: solo en loopback; desde fuera se entra por Caddy (sre-api.alexanderoviedofadul.dev).
+app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
     console.log(`🚀 SmythOS SRE API iniciada en puerto ${PORT}`);
     console.log(`📊 Proveedores de IA disponibles: ${aiManager.getAvailableProviders().length}`);
     console.log(`🤖 Agentes configurados: ${agentes.size}`);
