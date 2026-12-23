@@ -75,12 +75,16 @@ class AIProviderManager {
                 ).split(','),
                 defaultModel: 'meta-llama/llama-3.1-8b-instruct:free'
             },
+            // 2026-12-22: Ollama del propio servidor por su API compatible con OpenAI (/v1). La URL pública
+            // (https://ollama.alexanderoviedofadul.dev) exige token desde el 10-oct y daba 401; además, sin /v1,
+            // /chat/completions no existe. Los modelos llama3.2/qwen2.5/gemma2 ya no están instalados.
             ollama: {
                 name: 'Ollama',
-                baseURL: process.env.OLLAMA_BASE_URL || 'https://ollama.alexanderoviedofadul.dev',
-                apiKey: null, // Ollama no requiere API key
-                models: (process.env.OLLAMA_MODELS || 'llama3.2:latest,qwen2.5:latest,gemma2:latest').split(','),
-                defaultModel: 'llama3.2:latest'
+                baseURL: process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1',
+                apiKey: null, // Ollama local no requiere API key
+                models: (process.env.OLLAMA_MODELS || 'deepseek-v4.1-flash:cloud,gpt-oss:20b-cloud,gemma4:31b-cloud').split(','),
+                defaultModel: process.env.OLLAMA_DEFAULT_MODEL
+                    || (process.env.OLLAMA_MODELS || 'deepseek-v4.1-flash:cloud').split(',')[0]
             }
         };
 
